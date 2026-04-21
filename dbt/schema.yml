@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: mart_songs_by_year
+    description: "Songs released per year. Dashboard tile 1 — temporal distribution."
+    columns:
+      - name: year
+        description: "Release year."
+        tests:
+          - not_null
+          - unique
+      - name: song_count
+        description: "Number of songs released in this year."
+        tests:
+          - not_null
+      - name: artist_count
+        description: "Number of unique artists in this year."
+      - name: avg_tempo_bpm
+        description: "Average tempo across songs in this year."
+      - name: avg_loudness_db
+        description: "Average loudness across songs in this year."
+      - name: avg_duration_min
+        description: "Average song duration in minutes."
+      - name: avg_song_hotness
+        description: "Average song popularity score."
+      - name: pct_major_key
+        description: "Percentage of songs in a major key."
+
+  - name: mart_key_distribution
+    description: "Song count by musical key and mode. Dashboard tile 2 — categorical distribution."
+    columns:
+      - name: key_mode_label
+        description: "Human readable label e.g. C major, A minor."
+        tests:
+          - not_null
+          - unique
+      - name: song_count
+        description: "Number of songs in this key and mode combination."
+        tests:
+          - not_null
+      - name: pct_of_total
+        description: "Percentage of all songs in this key and mode."
+
+  - name: mart_genre_popularity
+    description: "Top 50 genres by song count. Supporting dashboard chart."
+    columns:
+      - name: genre
+        description: "Genre tag name."
+        tests:
+          - not_null
+          - unique
+      - name: song_count
+        description: "Number of songs associated with this genre."
+      - name: genre_rank
+        description: "Rank by song count. 1 = most popular genre."

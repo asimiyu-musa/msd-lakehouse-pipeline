@@ -1,0 +1,73 @@
+version: "3.8"
+
+services:
+
+  # ── Postgres — Kestra metadata store ─────────────────────────
+  postgres:
+    image: postgres:15
+    container_name: polyphonic-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kestra
+      POSTGRES_USER: kestra
+      POSTGRES_PASSWORD: kestra_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kestra"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Kestra server ─────────────────────────────────────────────
+  kestra:
+    image: kestra/kestra:latest
+    container_name: polyphonic-kestra
+    restart: unless-stopped
+    pull_policy: always
+
+    entrypoint: /bin/bash
+    command:
+      - "-c"
+      - "exec /app/kestra server standalone --worker-thread=8"
+
+    environment:
+      KESTRA_CONFIGURATION: |
+        datasources:
+          postgres:
+            url: jdbc:postgresql://postgres:5432/kestra
+            driverClassName: org.postgresql.Driver
+            username: kestra
+            password: kestra_pass
+        kestra:
+          server:
+            basic-auth:
+              enabled: false
+          repository:
+            type: postgres
+          storage:
+            type: local
+            local:
+              base-path: "/app/storage"
+          queue:
+            type: postgres
+          tasks:
+            tmp-dir:
+              path: /tmp/kestra-wd/tmp
+          url: http://localhost:8080/
+
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+
+    volumes:
+      - kestra_storage:/app/storage
+      - /home/amasimiyu/kestra/scripts:/scripts
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  kestra_storage:

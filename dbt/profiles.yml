@@ -1,0 +1,12 @@
+polyphonic_etl:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: msd-lakehouse-pipeline
+      dataset: polyphonic_raw
+      location: europe-west2
+      threads: 4
+      timeout_seconds: 300
+      priority: interactive

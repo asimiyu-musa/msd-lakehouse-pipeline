@@ -1,0 +1,54 @@
+id: polyphonic_etl_pipeline
+namespace: polyphonic.etl
+
+description: |
+  Polyphonic-ETL full pipeline.
+  Steps:
+    1. Spark ingestion — reads MSD HDF5 files, writes to GCS and BigQuery
+    2. dbt run + test — transforms and validates all models
+    3. Summary        — logs completion
+
+labels:
+  project: polyphonic-etl
+  phase: "3"
+
+inputs:
+  - id: sample_size
+    type: INT
+    defaults: 100
+    description: "Number of HDF5 files to process. 0 = all files."
+
+  - id: data_path
+    type: STRING
+    defaults: "/home/amasimiyu/msd_data"
+    description: "Path to extracted MSD .h5 files on the VM."
+
+tasks:
+
+  - id: spark_ingestion
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: "Run PySpark ingestion job via docker exec on VM host"
+    runner: PROCESS
+    commands:
+      - docker exec polyphonic-kestra /bin/bash /scripts/run_spark.sh {{ inputs.sample_size }} {{ inputs.data_path }}
+
+  - id: dbt_run_and_test
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: "Run dbt models and tests via docker exec on VM host"
+    runner: PROCESS
+    commands:
+      - docker exec polyphonic-kestra /bin/bash /scripts/run_dbt.sh
+
+  - id: pipeline_summary
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: "Pipeline completion summary"
+    runner: PROCESS
+    commands:
+      - echo "Polyphonic-ETL pipeline complete at $(date)"
+
+errors:
+  - id: on_failure
+    type: io.kestra.plugin.scripts.shell.Commands
+    runner: PROCESS
+    commands:
+      - echo "PIPELINE FAILED at task {{ task.id }} at $(date)"

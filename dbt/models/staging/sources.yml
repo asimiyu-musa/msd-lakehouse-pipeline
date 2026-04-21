@@ -1,0 +1,40 @@
+version: 2
+
+sources:
+  - name: polyphonic_raw
+    database: msd-lakehouse-pipeline
+    schema: polyphonic_raw
+    description: "Raw tables loaded from MSD HDF5 files via PySpark."
+
+    tables:
+      - name: dim_song
+        description: "One row per song/track. Partitioned by year."
+        columns:
+          - name: track_id
+            description: "Primary key. Echo Nest track ID."
+            tests:
+              - not_null
+              - unique
+          - name: year
+            description: "Release year. NULL when unknown (was 0 in source)."
+          - name: musical_key
+            description: "0=C 1=C# ... 11=B. 0 is C major, NOT null."
+
+      - name: dim_artist
+        description: "One row per unique artist."
+        columns:
+          - name: artist_id
+            description: "Primary key. Echo Nest artist ID."
+            tests:
+              - not_null
+              - unique
+
+      - name: fact_song_tags
+        description: "Exploded genre tags. One row per artist x tag."
+        columns:
+          - name: artist_id
+            tests:
+              - not_null
+          - name: tag
+            tests:
+              - not_null
